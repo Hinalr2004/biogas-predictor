@@ -1,0 +1,46 @@
+# docker-compose.yml
+# Runs: Streamlit app + FastAPI + local MongoDB together
+
+version: "3.9"
+
+services:
+
+  # ── MongoDB ─────────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: biogas_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: biogas_db
+    volumes:
+      - mongo_data:/data/db
+
+  # ── Streamlit Frontend ───────────────────────
+  streamlit:
+    build: .
+    container_name: biogas_streamlit
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/
+    depends_on:
+      - mongodb
+
+  # ── FastAPI Backend (optional) ───────────────
+  api:
+    build: .
+    container_name: biogas_api
+    restart: unless-stopped
+    command: uvicorn backend.api:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/
+    depends_on:
+      - mongodb
+
+volumes:
+  mongo_data:
